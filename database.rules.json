@@ -1,0 +1,10 @@
+{
+  "rules": {
+    "busLocations": {
+      "$busId": {
+        ".read": true,
+        ".write": false
+      }
+    }
+  }
+}

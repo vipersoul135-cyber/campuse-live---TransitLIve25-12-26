@@ -1,0 +1,61 @@
+rules_version = '2';
+
+// Campus Bus Live — Firestore rules for the Expo app.
+// Operational data is public-read so the UI works before login; writes need
+// an authenticated account. Each user can only edit their own profile.
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function signedIn() {
+      return request.auth != null;
+    }
+
+    function userPath(uid) {
+      return /databases/$(database)/documents/users/$(uid);
+    }
+
+    function isAdmin() {
+      return signedIn()
+        && exists(userPath(request.auth.uid))
+        && get(userPath(request.auth.uid)).data.role == 'admin';
+    }
+
+    function isAssignedDriver(busId) {
+      return signedIn()
+        && exists(userPath(request.auth.uid))
+        && get(userPath(request.auth.uid)).data.role == 'driver'
+        && get(userPath(request.auth.uid)).data.assignedBusId == busId
+        && request.resource.data.driverUid == request.auth.uid;
+    }
+
+    match /users/{uid} {
+      allow read: if signedIn() && (request.auth.uid == uid || isAdmin());
+      allow write: if isAdmin();
+    }
+
+    match /buses/{busId} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+
+    match /routes/{routeId} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+
+    match /announcements/{noticeId} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+
+    match /busLocations/{busId} {
+      allow read: if true;
+      allow create, update: if isAssignedDriver(busId);
+      allow delete: if false;
+    }
+
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

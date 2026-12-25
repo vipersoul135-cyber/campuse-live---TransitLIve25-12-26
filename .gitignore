@@ -1,0 +1,11 @@
+node_modules
+.env
+.expo/
+dist-web/
+dist/
+dist-web-jsx/
+.kilo/
+originals-backup/
+*.backup
+package-lock.before-npm10.json
+android/app/debug.keystore
